@@ -1,0 +1,75 @@
+import tensorflow as tf
+from tensorflow.keras import layers, models, datasets
+from tensorflow.keras.utils import to_categorical
+import matplotlib.pyplot as plt
+import numpy as np
+
+# --- 1. Load and Preprocess Data ---
+# Load the CIFAR-10 dataset (32x32 color images, 10 classes)
+(train_images, train_labels), (test_images, test_labels) = datasets.cifar10.load_data()
+
+# Normalize pixel values to be between 0 and 1
+train_images, test_images = train_images / 255.0, test_images / 255.0
+
+# One-hot encode the labels for multi-category classification
+num_classes = 10
+train_labels = to_categorical(train_labels, num_classes)
+test_labels = to_categorical(test_labels, num_classes)
+
+# Define class names for visualization (optional)
+class_names = ['airplane', 'automobile', 'bird', 'cat', 'deer',
+               'dog', 'frog', 'horse', 'ship', 'truck']
+
+# --- 2. Build the 1-Layer CNN Model ---
+
+model = models.Sequential()
+
+# **1st and ONLY Convolutional Layer**
+model.add(layers.Conv2D(32, (3, 3), activation='relu', input_shape=(32, 32, 3)))
+# A pooling layer to reduce dimensions after convolution
+model.add(layers.MaxPooling2D((2, 2)))
+
+# Flatten the 3D output to 1D before feeding into Dense layers
+model.add(layers.Flatten())
+
+# Dense layers for classification (multi-category)
+model.add(layers.Dense(64, activation='relu'))
+# Output layer with 'softmax' activation for multi-class probability
+model.add(layers.Dense(num_classes, activation='softmax'))
+
+# Print a summary of the model architecture
+model.summary()
+
+# --- 3. Compile and Train the Model ---
+
+# Use 'categorical_crossentropy' for multi-class classification
+model.compile(optimizer='adam',
+              loss='categorical_crossentropy',
+              metrics=['accuracy'])
+
+history = model.fit(train_images, train_labels, epochs=10, 
+                    validation_data=(test_images, test_labels))
+
+# --- 4. Evaluate the Model ---
+
+test_loss, test_acc = model.evaluate(test_images, test_labels, verbose=2)
+print(f"\nTest accuracy: {test_acc}")
+
+# --- 5. Optional: Plot Training History ---
+plt.figure(figsize=(12, 4))
+plt.subplot(1, 2, 1)
+plt.plot(history.history['accuracy'], label='Accuracy')
+plt.plot(history.history['val_accuracy'], label='Validation Accuracy')
+plt.title('Training and Validation Accuracy')
+plt.xlabel('Epoch')
+plt.ylabel('Accuracy')
+plt.legend()
+
+plt.subplot(1, 2, 2)
+plt.plot(history.history['loss'], label='Loss')
+plt.plot(history.history['val_loss'], label='Validation Loss')
+plt.title('Training and Validation Loss')
+plt.xlabel('Epoch')
+plt.ylabel('Loss')
+plt.legend()
+plt.show()

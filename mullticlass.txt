@@ -1,0 +1,82 @@
+import numpy as np
+from sklearn.model_selection import train_test_split
+from sklearn.svm import SVC
+from sklearn.metrics import accuracy_score, classification_report
+from sklearn.datasets import load_iris
+from sklearn.preprocessing import StandardScaler
+
+# 1. Load the Multiclass Dataset (Iris)
+# The Iris dataset has 4 features and 3 target classes (0, 1, 2)
+iris = load_iris()
+X = iris.data
+y = iris.target
+target_names = iris.target_names
+
+# 2. Split the Data
+# Split data into training (70%) and testing (30%) sets
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.3, random_state=42, stratify=y # stratify ensures balanced class representation
+)
+
+# 3. Scale the Features
+# Scaling is crucial for SVM, especially with the RBF kernel.
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+
+# 4. Create and Train the Multiclass SVM Model
+# SVC automatically uses the One-vs-One (OvO) strategy for multi-class.
+# kernel='rbf' is often the best choice for non-linear data.
+# C and gamma are hyperparameters for tuning.
+model = SVC(kernel='rbf', C=10, gamma='scale', random_state=42)
+
+# Train the model on the scaled training data
+model.fit(X_train_scaled, y_train)
+
+# 5. Make Predictions
+y_pred = model.predict(X_test_scaled)
+
+# 6. Evaluate the Model Performance
+accuracy = accuracy_score(y_test, y_pred)
+report = classification_report(y_test, y_pred, target_names=target_names)
+
+print("--- SVM Multiclass Classification Results ---")
+print(f"Model Accuracy: {accuracy:.4f}")
+print("\nClassification Report:")
+print(report)
+
+# Outputting the first few predictions to see class names
+print("\nFirst 10 Test Predictions:")
+for true, pred in zip(y_test[:10], y_pred[:10]):
+    print(f"Actual: {target_names[true]}, Predicted: {target_names[pred]}")
+
+
+import numpy as np
+import matplotlib.pyplot as plt
+from sklearn.datasets import load_iris
+from sklearn.svm import SVC
+
+iris = load_iris()
+X = iris.data[:, :2]   # ONLY 2 FEATURES
+y = iris.target
+
+model = SVC(kernel='rbf', decision_function_shape='ovo')
+model.fit(X, y)
+x_min, x_max = X[:,0].min()-1, X[:,0].max()+1
+y_min, y_max = X[:,1].min()-1, X[:,1].max()+1
+
+xx, yy = np.meshgrid(
+    np.linspace(x_min, x_max, 200),
+    np.linspace(y_min, y_max, 200)
+)
+
+Z = model.predict(np.c_[xx.ravel(), yy.ravel()])
+Z = Z.reshape(xx.shape)
+
+plt.contourf(xx, yy, Z, alpha=0.4)
+plt.scatter(X[:,0], X[:,1], c=y, edgecolors='k')
+plt.xlabel("Feature 1")
+plt.ylabel("Feature 2")
+plt.title("Multi-Class SVM Decision Boundary")
+plt.show()
+
